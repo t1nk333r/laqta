@@ -857,7 +857,7 @@ CaptureEditor::CaptureEditor(CaptureData capture, CaptureMode mode,
       seedConfiguredBackground(defaultStyle);
     }
   }
-  setWindowTitle(QStringLiteral("Omasnap"));
+  setWindowTitle(QStringLiteral("Laqta"));
   setWindowFlags(Qt::Window | Qt::FramelessWindowHint |
                  Qt::WindowStaysOnTopHint);
   setAttribute(Qt::WA_TranslucentBackground);
@@ -3479,7 +3479,7 @@ void CaptureEditor::handOffEditor(bool toWindow) {
           pinDocument->preserveForEditor();
         return QString();
       }
-      error = QStringLiteral("Could not start omasnap");
+      error = QStringLiteral("Could not start laqta");
     }
     QFile::remove(path);
     QFile::remove(operationLogPath(path));

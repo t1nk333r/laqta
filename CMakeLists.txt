@@ -1,29 +1,29 @@
 cmake_minimum_required(VERSION 3.24)
-project(omasnap LANGUAGES C CXX)
+project(laqta LANGUAGES C CXX)
 
 # The release tag is the version: git describe in a checkout, or the directory
-# name of a GitHub release tarball (omasnap-1.26.0). Pass -DOMASNAP_VERSION to
+# name of a GitHub release tarball (laqta-1.26.0). Pass -DLAQTA_VERSION to
 # override it.
-set(OMASNAP_VERSION "" CACHE STRING "Version to report; derived from the release tag when empty")
-if(NOT OMASNAP_VERSION AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
+set(LAQTA_VERSION "" CACHE STRING "Version to report; derived from the release tag when empty")
+if(NOT LAQTA_VERSION AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
   find_package(Git QUIET)
   if(GIT_FOUND)
     execute_process(
       COMMAND "${GIT_EXECUTABLE}" describe --tags --match "v[0-9]*"
       WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-      OUTPUT_VARIABLE OMASNAP_VERSION
+      OUTPUT_VARIABLE LAQTA_VERSION
       OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-    string(REGEX REPLACE "^v" "" OMASNAP_VERSION "${OMASNAP_VERSION}")
+    string(REGEX REPLACE "^v" "" LAQTA_VERSION "${LAQTA_VERSION}")
   endif()
 endif()
-get_filename_component(omasnap_source_name "${CMAKE_CURRENT_SOURCE_DIR}" NAME)
-if(NOT OMASNAP_VERSION AND omasnap_source_name MATCHES "^omasnap-([0-9]+(\\.[0-9]+)*)$")
-  set(OMASNAP_VERSION "${CMAKE_MATCH_1}")
+get_filename_component(laqta_source_name "${CMAKE_CURRENT_SOURCE_DIR}" NAME)
+if(NOT LAQTA_VERSION AND laqta_source_name MATCHES "^laqta-([0-9]+(\\.[0-9]+)*)$")
+  set(LAQTA_VERSION "${CMAKE_MATCH_1}")
 endif()
-if(NOT OMASNAP_VERSION)
-  set(OMASNAP_VERSION dev)
+if(NOT LAQTA_VERSION)
+  set(LAQTA_VERSION dev)
 endif()
-message(STATUS "omasnap version: ${OMASNAP_VERSION}")
+message(STATUS "laqta version: ${LAQTA_VERSION}")
 include(GNUInstallDirs)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -60,12 +60,12 @@ endforeach()
 # Everything but the entry points, shared by the app, the tests and
 # stitch-replay, so each source compiles once and a new file in src/ needs no
 # line here.
-file(GLOB omasnap_sources CONFIGURE_DEPENDS src/*.cpp src/*.hpp)
-list(REMOVE_ITEM omasnap_sources
+file(GLOB laqta_sources CONFIGURE_DEPENDS src/*.cpp src/*.hpp)
+list(REMOVE_ITEM laqta_sources
   ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/stitch-replay.cpp)
-add_library(omasnap_core STATIC ${omasnap_sources} ${PROTOCOL_SOURCES})
-qt_add_resources(omasnap_core "capture-fonts"
+add_library(laqta_core STATIC ${laqta_sources} ${PROTOCOL_SOURCES})
+qt_add_resources(laqta_core "capture-fonts"
   PREFIX "/fonts"
   BASE "${CMAKE_CURRENT_SOURCE_DIR}/assets"
   FILES
@@ -74,8 +74,8 @@ qt_add_resources(omasnap_core "capture-fonts"
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/InterDisplay-SemiBold.ttf"
 )
 
-# CXX-only: omasnap_core also compiles Wayland protocol .c files.
-target_precompile_headers(omasnap_core PRIVATE
+# CXX-only: laqta_core also compiles Wayland protocol .c files.
+target_precompile_headers(laqta_core PRIVATE
   "$<$<COMPILE_LANGUAGE:CXX>:<QtWidgets/QWidget$<ANGLE-R>>"
   "$<$<COMPILE_LANGUAGE:CXX>:<QtWidgets/QApplication$<ANGLE-R>>"
   "$<$<COMPILE_LANGUAGE:CXX>:<QtGui/QPainter$<ANGLE-R>>"
@@ -102,13 +102,13 @@ target_precompile_headers(omasnap_core PRIVATE
   "$<$<COMPILE_LANGUAGE:CXX>:<cmath$<ANGLE-R>>"
 )
 
-target_include_directories(omasnap_core PUBLIC
+target_include_directories(laqta_core PUBLIC
   "${CMAKE_CURRENT_BINARY_DIR}"
   "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
-target_compile_features(omasnap_core PUBLIC cxx_std_23)
-target_compile_options(omasnap_core PUBLIC -Wall -Wextra -Wpedantic)
-target_link_libraries(omasnap_core PUBLIC
+target_compile_features(laqta_core PUBLIC cxx_std_23)
+target_compile_options(laqta_core PUBLIC -Wall -Wextra -Wpedantic)
+target_link_libraries(laqta_core PUBLIC
   Qt6::Concurrent
   Qt6::Core
   Qt6::Gui
@@ -118,18 +118,18 @@ target_link_libraries(omasnap_core PUBLIC
   PkgConfig::Libdeflate
 )
 
-qt_add_executable(omasnap src/main.cpp)
-target_compile_definitions(omasnap PRIVATE OMASNAP_VERSION="${OMASNAP_VERSION}")
-target_link_libraries(omasnap PRIVATE omasnap_core)
-target_precompile_headers(omasnap REUSE_FROM omasnap_core)
+qt_add_executable(laqta src/main.cpp)
+target_compile_definitions(laqta PRIVATE LAQTA_VERSION="${LAQTA_VERSION}")
+target_link_libraries(laqta PRIVATE laqta_core)
+target_precompile_headers(laqta REUSE_FROM laqta_core)
 
 enable_testing()
-file(GLOB omasnap_test_sources CONFIGURE_DEPENDS tests/*.cpp tests/*.hpp)
-add_executable(omasnap_tests ${omasnap_test_sources})
-target_link_libraries(omasnap_tests PRIVATE omasnap_core Qt6::Test)
-target_precompile_headers(omasnap_tests REUSE_FROM omasnap_core)
-add_test(NAME omasnap_tests COMMAND omasnap_tests)
-set_tests_properties(omasnap_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+file(GLOB laqta_test_sources CONFIGURE_DEPENDS tests/*.cpp tests/*.hpp)
+add_executable(laqta_tests ${laqta_test_sources})
+target_link_libraries(laqta_tests PRIVATE laqta_core Qt6::Test)
+target_precompile_headers(laqta_tests REUSE_FROM laqta_core)
+add_test(NAME laqta_tests COMMAND laqta_tests)
+set_tests_properties(laqta_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # Static analysis with the checks in .clang-tidy, where any finding fails.
 # Qt adds a GCC-only flag that clang rejects, so it is dropped for the analysis.
@@ -137,7 +137,7 @@ set_tests_properties(omasnap_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscr
 # the build folder, which a package build keeps outside the source tree.
 find_program(RUN_CLANG_TIDY run-clang-tidy)
 if(RUN_CLANG_TIDY)
-  add_test(NAME omasnap_lint
+  add_test(NAME laqta_lint
     COMMAND "${RUN_CLANG_TIDY}" -p "${CMAKE_CURRENT_BINARY_DIR}" -quiet -hide-progress
             -config-file "${CMAKE_CURRENT_SOURCE_DIR}/.clang-tidy"
             -removed-arg=-mno-direct-extern-access "/(src|tests)/[^/]+\\.cpp$")
@@ -145,21 +145,21 @@ endif()
 
 # Replays a dumped frame directory through the stitcher, with no compositor.
 add_executable(stitch-replay src/stitch-replay.cpp)
-target_link_libraries(stitch-replay PRIVATE omasnap_core)
+target_link_libraries(stitch-replay PRIVATE laqta_core)
 
-install(TARGETS omasnap
+install(TARGETS laqta
   RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
 )
 install(FILES assets/OFL.txt
-  DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/omasnap"
+  DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/laqta"
   RENAME Neucha-OFL.txt
 )
 install(FILES assets/JetBrainsMono-OFL.txt assets/Inter-OFL.txt assets/Lucide-ISC.txt
-  DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/omasnap"
+  DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/laqta"
 )
-install(FILES omasnap.desktop
+install(FILES laqta.desktop
   DESTINATION "${CMAKE_INSTALL_DATADIR}/applications"
 )
-install(FILES omasnap.svg
+install(FILES laqta.svg
   DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
 )
