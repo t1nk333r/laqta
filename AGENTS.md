@@ -107,8 +107,9 @@ change that touches the principle, not just this summary.
   code.
 - **Omarchy aesthetics.** `omarchy-notification-send` when available,
   `LAQTA_OCR_LANGS`/`OMARCHY_OCR_LANGS` fallback for OCR languages,
-  minimal vector-drawn icons (no icon-theme dependency), the bundled Neucha
-  font. Chrome text uses `chromeFont()`/`chromeMonoFont()`
+  minimal vector-drawn icons (no icon-theme dependency), the bundled
+  annotation fonts (Inter Display, JetBrains Mono, and Excalifont for the
+  sketch style, plan 002). Chrome text uses `chromeFont()`/`chromeMonoFont()`
   (`src/overlay-chrome.cpp`), pinned in code, and `main()` installs
   `chromeDefaultFont()` as the application font; external desktop platform
   themes are deliberately bypassed at startup in favour of Qt's built-in
@@ -124,6 +125,7 @@ change that touches the principle, not just this summary.
 | `src/instance-lock.cpp/.hpp` | Single-instance handover: cancel a running overlay, or stop it and take over for `--file` |
 | `src/capture.cpp/.hpp` | Capture, render pipeline, output (clipboard/save/notify), source+JSON operation-log persistence, config loading glue |
 | `src/editor.cpp/.hpp` | Annotation editor: tools, vector layers, operation-log undo/redo, the select↔edit phase machine, export |
+| `src/sketch.cpp/.hpp` | The sketch style (plan 002): a seeded port of rough.js, and how outlined layers are drawn with it |
 | `src/overlay-chrome.cpp/.hpp` | Shared chrome every overlay wears: the capture-kind tab strip, hotkey legend, status pill |
 | `src/scroll-capture.cpp/.hpp` | The scroll-capture panel: region-live page, manual/auto mode, grips, stitched result |
 | `src/scroll-inject.cpp/.hpp` | Auto-scroll wheel injection (uinput / `zwlr_virtual_pointer_v1`) |

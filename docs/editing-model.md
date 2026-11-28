@@ -32,6 +32,14 @@ flatten or repaint the full capture. **Nothing is baked into the working
 image as you draw.** Add a rectangle, change your mind, delete it — the
 source pixels underneath were never touched.
 
+The sketch style (plan 002) keeps this purity: a sketch layer's wobble comes
+from its own `sketchSeed`, stored in the layer and the log, through a seeded
+generator (`src/sketch.cpp`), never from a random source at paint time. The
+same layer paints the same strokes in the live preview, every repaint, the
+export and a reopened document. A new seed is drawn only when a layer is
+created, duplicated (Alt+D) or restyled to sketch with `K`, and that change
+is an ordinary undoable patch.
+
 Completing a fresh capture copies it and shows a timed preview by default. The
 preview fades after 7 seconds of idle time; its pin button, Ctrl+P, or moving the
 preview keeps it, including a drag that only reorders the stack.

@@ -379,6 +379,8 @@ public:
   }
   /// Current status line. Test accessor.
   [[nodiscard]] QString statusForTest() const { return status_; }
+  [[nodiscard]] DrawStyle drawStyleForTest() const { return drawStyle_; }
+  [[nodiscard]] TextFont nextTextFontForTest() const { return textFont_; }
   /// Text-height I-beam in annotation coordinates, or an empty rect when the
   /// Snap highlighter has no text row near the pointer. Test accessor.
   [[nodiscard]] QRectF highlighterPreviewRectForTest() const;
@@ -724,6 +726,11 @@ private:
   void toggleShapeFill();
   void toggleTextBackground();
   void cycleTextFont();
+  /// K: toggles the selected layers between clean and sketch, or with none
+  /// selected the style of the next layers.
+  void toggleDrawStyle();
+  /// Gives a new layer the next layer's style, consuming the pending seed.
+  void applyDrawStyle(Annotation &annotation);
   void cycleArrowStyle();
   void nudgeSelectedAnnotation(const QPointF &delta);
   void endNudgeRun();
@@ -883,9 +890,14 @@ private:
   QTimer adjustSettleTimer_;
   int textSizeIndex_ = 1;
   TextBackground textBackground_ = TextBackground::Pill;
-  /// Typeface for the next label; Shift+T cycles it without changing Neucha's
-  /// role as the session default.
-  TextFont textFont_ = TextFont::Neucha;
+  /// Typeface for the next label. It follows drawStyle_ (Inter Display for
+  /// clean, Excalifont for sketch) until Shift+T cycles it.
+  TextFont textFont_ = TextFont::InterDisplay;
+  /// Look of the next layer: [editor] style, then K (plan 002).
+  DrawStyle drawStyle_ = DrawStyle::Clean;
+  /// Wobble seed of the next sketch layer. Its drag preview and the ghost
+  /// counter already draw with it, so placing a layer does not reshuffle it.
+  quint32 pendingSketchSeed_ = 1;
   qreal spotlightMagnification_ = 2.0;
   /// Ring drawn around a spotlight's opening; 0 draws none.
   qreal spotlightBorder_ = 4.0;
@@ -964,7 +976,7 @@ private:
   qreal textSize_ = 4.0;
   /// Typeface held by the active inline draft (existing layer or next-label
   /// default), kept alongside textSize_ so its baseline does not jump.
-  TextFont textEditFont_ = TextFont::Neucha;
+  TextFont textEditFont_ = TextFont::InterDisplay;
   /// The inline editor's pill and caret are painted by the editor itself
   /// (the multiline editor stays transparent with its own caret hidden) so the
   /// caret follows the selected face's glyph box instead of its whole line box.

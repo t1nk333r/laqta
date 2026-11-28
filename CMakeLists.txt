@@ -70,7 +70,7 @@ qt_add_resources(laqta_core "capture-fonts"
   PREFIX "/fonts"
   BASE "${CMAKE_CURRENT_SOURCE_DIR}/assets"
   FILES
-    "${CMAKE_CURRENT_SOURCE_DIR}/assets/Neucha.ttf"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/Excalifont-Regular.woff2"
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/JetBrainsMono-Regular.ttf"
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/InterDisplay-SemiBold.ttf"
 )
@@ -151,11 +151,8 @@ target_link_libraries(stitch-replay PRIVATE laqta_core)
 install(TARGETS laqta
   RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
 )
-install(FILES assets/OFL.txt
-  DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/laqta"
-  RENAME Neucha-OFL.txt
-)
-install(FILES assets/JetBrainsMono-OFL.txt assets/Inter-OFL.txt assets/Lucide-ISC.txt
+install(FILES assets/Excalifont-OFL.txt assets/JetBrainsMono-OFL.txt
+  assets/Inter-OFL.txt assets/Lucide-ISC.txt
   DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/laqta"
 )
 install(FILES laqta.desktop

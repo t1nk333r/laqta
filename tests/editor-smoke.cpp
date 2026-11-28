@@ -14,6 +14,7 @@
 #include "cut-smoke.hpp"
 #include "editor.hpp"
 #include "shortcut-guide.hpp"
+#include "sketch-smoke.hpp"
 #include "selection-repaint-smoke.hpp"
 #include "overlay-chrome.hpp"
 #include "recent-snaps.hpp"
@@ -9406,9 +9407,9 @@ bool runCenteredCreationSmoke(QApplication &application, QString &error) {
 bool runTextFontSmoke(QApplication &application, QString &error) {
   error = QStringLiteral("Text font smoke failed");
   const std::array<std::pair<TextFont, QString>, 3> fonts{{
-      {TextFont::Neucha, QStringLiteral("Neucha")},
+      {TextFont::InterDisplay, QStringLiteral("Inter Display")},
       {TextFont::JetBrainsMono, QStringLiteral("JetBrains Mono")},
-      {TextFont::InterDisplay, QStringLiteral("Inter Display")}}};
+      {TextFont::Excalifont, QStringLiteral("Excalifont")}}};
   for (const auto &[textFont, family] : fonts) {
     const QFont resolved = annotationTextFont(5.0, textFont);
     if (annotationTextFontName(textFont) != family ||
@@ -9475,26 +9476,26 @@ bool runTextFontSmoke(QApplication &application, QString &error) {
     return annotation.kind == Annotation::Kind::Text ? &annotation : nullptr;
   };
 
-  // Neucha remains the default.
+  // Inter Display is the clean style's default.
   QTest::keyClick(&editor, Qt::Key_T);
   typeText(QPoint(250, 250), QStringLiteral("Default"));
   if (lastChangedText() == nullptr ||
-      lastChangedText()->textFont != TextFont::Neucha) {
-    error = QStringLiteral("New text did not default to Neucha");
+      lastChangedText()->textFont != TextFont::InterDisplay) {
+    error = QStringLiteral("New text did not default to Inter Display");
     return false;
   }
 
   // With no text selected, Shift+T cycles the next label and arms Text.
   QTest::keyClick(&editor, Qt::Key_T, Qt::ShiftModifier);
   if (editor.armedToolForTest() != CaptureEditor::Tool::Text ||
-      !editor.statusForTest().contains(QStringLiteral("JetBrains Mono"))) {
-    error = QStringLiteral("Shift+T did not select JetBrains Mono");
+      !editor.statusForTest().contains(QStringLiteral("Excalifont"))) {
+    error = QStringLiteral("Shift+T did not select Excalifont");
     return false;
   }
   const QPoint monoPoint(430, 250);
-  typeText(monoPoint, QStringLiteral("Mono"));
+  typeText(monoPoint, QStringLiteral("Hand"));
   if (lastChangedText() == nullptr ||
-      lastChangedText()->textFont != TextFont::JetBrainsMono) {
+      lastChangedText()->textFont != TextFont::Excalifont) {
     error = QStringLiteral("Next text did not keep the cycled font");
     return false;
   }
@@ -9505,7 +9506,7 @@ bool runTextFontSmoke(QApplication &application, QString &error) {
                     monoPoint + QPoint(12, 8));
   application.processEvents();
   if (editor.selectedCountForTest() != 1) {
-    error = QStringLiteral("JetBrains Mono text could not be selected");
+    error = QStringLiteral("Excalifont text could not be selected");
     return false;
   }
   const int beforeSelectedCycle = editor.operationIndex();
@@ -9513,9 +9514,9 @@ bool runTextFontSmoke(QApplication &application, QString &error) {
   application.processEvents();
   if (editor.operationIndex() != beforeSelectedCycle + 1 ||
       lastChangedText() == nullptr ||
-      lastChangedText()->textFont != TextFont::InterDisplay ||
-      !editor.statusForTest().contains(QStringLiteral("Inter Display"))) {
-    error = QStringLiteral("Shift+T did not cycle selected text to Inter");
+      lastChangedText()->textFont != TextFont::JetBrainsMono ||
+      !editor.statusForTest().contains(QStringLiteral("JetBrains Mono"))) {
+    error = QStringLiteral("Shift+T did not cycle selected text to Mono");
     return false;
   }
   QTest::keyClick(&editor, Qt::Key_Z, Qt::ControlModifier);
@@ -9532,18 +9533,18 @@ bool runTextFontSmoke(QApplication &application, QString &error) {
   }
 
   // Changing a selected layer did not change the next-label default: it was
-  // still Mono, so one Shift+T advances that independent state to Inter.
+  // still Excalifont, so one Shift+T advances that independent state to Mono.
   QTest::mouseClick(&editor, Qt::LeftButton, Qt::NoModifier, QPoint(650, 450));
   QTest::keyClick(&editor, Qt::Key_T, Qt::ShiftModifier);
-  if (!editor.statusForTest().contains(QStringLiteral("Inter Display"))) {
+  if (!editor.statusForTest().contains(QStringLiteral("JetBrains Mono"))) {
     error = QStringLiteral("Selected font leaked into the next-text default");
     return false;
   }
   const QPoint interPoint(330, 380);
-  typeText(interPoint, QStringLiteral("Inter"));
+  typeText(interPoint, QStringLiteral("Mono"));
   if (lastChangedText() == nullptr ||
-      lastChangedText()->textFont != TextFont::InterDisplay) {
-    error = QStringLiteral("Inter Display did not apply to the next text");
+      lastChangedText()->textFont != TextFont::JetBrainsMono) {
+    error = QStringLiteral("JetBrains Mono did not apply to the next text");
     return false;
   }
 
@@ -9555,22 +9556,22 @@ bool runTextFontSmoke(QApplication &application, QString &error) {
   application.processEvents();
   QWidget *draft = QApplication::focusWidget();
   if (draft == nullptr || draft == &editor ||
-      QFontInfo(draft->font()).family() != QStringLiteral("Inter Display")) {
+      QFontInfo(draft->font()).family() != QStringLiteral("JetBrains Mono")) {
     error = QStringLiteral("Inline editor did not use the layer font");
     return false;
   }
   QTest::keyClick(draft, Qt::Key_Return, Qt::ControlModifier);
   application.processEvents();
   if (lastChangedText() == nullptr ||
-      lastChangedText()->textFont != TextFont::InterDisplay) {
+      lastChangedText()->textFont != TextFont::JetBrainsMono) {
     error = QStringLiteral("Re-editing changed the layer font");
     return false;
   }
 
   QTest::mouseClick(&editor, Qt::LeftButton, Qt::NoModifier, QPoint(650, 450));
   QTest::keyClick(&editor, Qt::Key_T, Qt::ShiftModifier);
-  if (!editor.statusForTest().contains(QStringLiteral("Neucha"))) {
-    error = QStringLiteral("Shift+T did not cycle Inter back to Neucha");
+  if (!editor.statusForTest().contains(QStringLiteral("Inter Display"))) {
+    error = QStringLiteral("Shift+T did not cycle Mono back to Inter Display");
     return false;
   }
 
@@ -12639,8 +12640,12 @@ int main(int argc, char **argv) {
       QStringLiteral("directory"));
   const QCommandLineOption outputChecksOption(
       QStringLiteral("output-checks"), QStringLiteral("Run only output checks."));
+  const QCommandLineOption sketchChecksOption(
+      QStringLiteral("sketch-checks"),
+      QStringLiteral("Run only the sketch-style checks."));
   parser.addOption(outputDirectoryOption);
   parser.addOption(outputChecksOption);
+  parser.addOption(sketchChecksOption);
   parser.process(application);
   if (!parser.positionalArguments().isEmpty()) {
     qCritical("Unexpected positional argument; use --output-dir <directory>.");
@@ -12738,6 +12743,12 @@ int main(int argc, char **argv) {
     }
     return 0;
   }
+  if (!runSketchSmoke(application, outputRoot, snapshotError)) {
+    qWarning().noquote() << "sketch smoke failed:" << snapshotError;
+    return 237;
+  }
+  if (parser.isSet(sketchChecksOption))
+    return 0;
   if (!runShortcutGuideSmoke(application, snapshotError)) {
     qWarning().noquote() << snapshotError;
     return 216;

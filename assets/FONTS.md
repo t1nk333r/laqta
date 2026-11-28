@@ -3,12 +3,6 @@
 Laqta bundles its annotation faces so saved captures render identically on
 every Omarchy installation.
 
-- `Neucha.ttf` is the unmodified face from the official Google Fonts
-  collection:
-  <https://github.com/google/fonts/blob/main/ofl/neucha/Neucha.ttf>.
-  Its SHA-256 is
-  `7927bd6ce090fa032857dcbc3ad0e8b765c462d0a72a8779068132496b4e087d`.
-  It remains Laqta's default, and its license is `OFL.txt`.
 - `JetBrainsMono-Regular.ttf` is the unmodified Regular face from JetBrains
   Mono v2.304's official release archive:
   <https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip>.
@@ -24,4 +18,19 @@ every Omarchy installation.
   `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`;
   the extracted font SHA-256 is
   `0310d7a325896129730c6c8cf9a6e0f81ee258bedf77b1ff059b2a7b75f74e02`.
-  Its license is `Inter-OFL.txt`.
+  It is the default text face (clean style), and its license is
+  `Inter-OFL.txt`.
+- `Excalifont-Regular.woff2` is Excalidraw's handwriting face (version
+  1.000), unmodified, from the official Excalidraw repository at commit
+  `b479f3bd6553be5730e3b60beb8eee5bd9905b37`, the last commit that carried the
+  whole face in one file:
+  <https://github.com/excalidraw/excalidraw/blob/b479f3bd6553be5730e3b60beb8eee5bd9905b37/packages/excalidraw/fonts/woff2/Excalifont/Excalifont-Regular.woff2>.
+  Later commits split it into seven subsets by Unicode range, and no TTF or
+  OTF is published. Its SHA-256 is
+  `ee41ec4c06bfa0728665499de6f4b4019e7953119ab20b5aeb5917f1609c3b2a`.
+  Qt loads the WOFF2 directly (`QFontDatabase::addApplicationFont`, through
+  FreeType's Brotli support), so it is bundled as published rather than
+  converted. It covers Basic Latin, Latin-1, Latin Extended-A, Greek and
+  Cyrillic; other scripts fall back to system fonts. It is the sketch style's
+  default text face (plan 002), and its license is `Excalifont-OFL.txt`, the
+  copyright and license from the font's own name table.
