@@ -62,7 +62,8 @@ preview keeps it on screen.
   and Excalifont labels. `K` switches the next layers or restyles the selected
   ones; a document can mix both, and every layer keeps its look when reopened.
   The sketch geometry is a port of [rough.js](https://github.com/rough-stuff/rough)
-  and is seeded per layer, so a sketch never changes once drawn. Pen,
+  and is seeded per layer, so a layer keeps its wobble when moved, undone or
+  reopened (resizing or restyling it draws a new one). Pen,
   highlighter, redaction and spotlight look the same in both.
 - Per-layer preset or custom colors (including highlighter ink), undo/redo history,
   one-click whole-image or drag-region OCR (the recognized text is shown beside

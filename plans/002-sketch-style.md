@@ -6,7 +6,8 @@
 - **Effort**: L
 - **Risk**: MEDIUM. It touches the render path every export goes through.
   Clean stays the default and must render byte-for-byte as before; sketch is
-  a new per-layer property, so old documents reopen unchanged.
+  a new per-layer property, so old documents reopen unchanged, except that
+  a label saved in Neucha now shows in Excalifont (Neucha is gone).
 - **Depends on**: 001
 - **Category**: editor, rendering, fonts
 - **Planned at**: 2026-11-28, owner request: "change its … excalidraw squiggle
@@ -169,6 +170,31 @@ hachure fills and Excalidraw's handwriting font.
 - **Repaint damage** for a sketch layer is its painted-bounds rectangle,
   not the clean outline strips the editor uses for hollow shapes.
 - The smoke suite gained `--sketch-checks` to run only the sketch checks.
+
+## Review
+
+Sonnet reviewed PR #2 at `9229c45`: nothing blocking. It diffed the port
+against rough.js 4.6.6 (`56a2762`), probed degenerate bounds, checked the
+seed through undo, duplicate and text edits, the font hash against
+excalidraw/excalidraw `b479f3b`, and the licences. Fixed in the same PR:
+
+- **OCR's drag frame wobbled** while sketch was active: `dragShapeKind`
+  maps the OCR tool to a rectangle preview (`src/editor.cpp`, the preview
+  branch). The preview now skips the sketch style for OCR.
+- **`K` with nothing selected discarded a Shift+T face** for the next
+  label; it now follows the style only from the old style's default face
+  (new check in `tests/sketch-smoke.cpp`, which fails without the fix).
+- **A failed font load exited silently**: `main()` now says why (WOFF2
+  needs a FreeType with Brotli), and `docs/dependencies.md` records it.
+- README's "a sketch never changes once drawn" was too strong (resizing or
+  restyling draws a new wobble); the Risk line now says plainly that Neucha
+  labels show in Excalifont; `docs/editing-model.md` describes the seed.
+
+Left as they are: the golden digests may need re-recording after a Qt
+rasteriser change (Evidence says how to check first); the generous hit
+tolerance around sketch arrows; the marker preview's darker rim at preview
+opacity; a hand-edited log without `sketchSeed` (seed 0 reads as 1); sketch
+arrows not scaling their stroke with zoom (the same at every zoom by design).
 
 ## Evidence
 

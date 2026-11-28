@@ -2008,9 +2008,11 @@ void CaptureEditor::toggleDrawStyle() {
     commitPatch(layers);
     return;
   }
+  const DrawStyle previous = drawStyle_;
   drawStyle_ = drawStyle_ == DrawStyle::Sketch ? DrawStyle::Clean
                                                : DrawStyle::Sketch;
-  textFont_ = defaultTextFont(drawStyle_);
+  if (textFont_ == defaultTextFont(previous))
+    textFont_ = defaultTextFont(drawStyle_);
   setStatus(QStringLiteral("Style: %1 · new layers · K toggles")
                 .arg(drawStyleName(drawStyle_)));
 }
@@ -5052,7 +5054,7 @@ CaptureEditor::liveLayers(const QPointF &pointer) const {
         if (tool_ == Tool::Rectangle)
           preview.cornerRadius = cornerRadius_;
         // The layer being drawn wobbles exactly as it will once placed.
-        if (drawStyle_ == DrawStyle::Sketch &&
+        if (tool_ != Tool::Ocr && drawStyle_ == DrawStyle::Sketch &&
             sketchStyleApplies(preview.kind)) {
           preview.drawStyle = DrawStyle::Sketch;
           preview.sketchSeed = pendingSketchSeed_;

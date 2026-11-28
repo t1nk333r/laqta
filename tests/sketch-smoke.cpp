@@ -786,6 +786,27 @@ bool checkEditorToggle(QApplication &application, QString &error) {
     error = QStringLiteral("K did not move a sketch label to Inter Display");
     return false;
   }
+
+  // K with nothing selected keeps a face chosen with Shift+T for the next
+  // label (sketch's Excalifont cycles on to JetBrains Mono).
+  QTest::mouseClick(&editor, Qt::LeftButton, Qt::NoModifier, at(390, 290));
+  application.processEvents();
+  QTest::keyClick(&editor, Qt::Key_T);
+  QTest::keyClick(&editor, Qt::Key_T, Qt::ShiftModifier);
+  QTest::keyClick(&editor, Qt::Key_K);
+  const QPoint monoPoint = at(385, 110);
+  QTest::mouseClick(&editor, Qt::LeftButton, Qt::NoModifier, monoPoint);
+  application.processEvents();
+  QTest::keyClicks(QApplication::focusWidget(), QStringLiteral("Mono"));
+  QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return,
+                  Qt::ControlModifier);
+  application.processEvents();
+  if (last().kind != Annotation::Kind::Text ||
+      last().drawStyle != DrawStyle::Clean ||
+      last().textFont != TextFont::JetBrainsMono) {
+    error = QStringLiteral("K discarded the face chosen with Shift+T");
+    return false;
+  }
   editor.close();
   return true;
 }
