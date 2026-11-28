@@ -14,6 +14,7 @@
 #include "palette-config.hpp"
 #include "recent-snaps.hpp"
 #include "scroll-capture.hpp"
+#include "sketch.hpp"
 #include "startup-timing.hpp"
 #include "state-marker.hpp"
 #include "text-band.hpp"
@@ -408,6 +409,10 @@ quint32 freshRedactionSeed() {
   return seed == 0 ? 1 : seed;
 }
 
+/// A sketch layer's wobble seed. Drawn once, when the layer is made: the
+/// render itself never reads a random source (plan 002).
+quint32 freshSketchSeed() { return freshRedactionSeed(); }
+
 /// Offset for a duplicated layer: down-left by default, flipped per axis
 /// when that would push the copy off the canvas and the other way fits.
 QPointF duplicateOffset(const QRectF &bounds, const QRectF &canvas) {
@@ -588,14 +593,14 @@ QString textBackgroundName(TextBackground background) {
 
 TextFont nextTextFont(TextFont textFont) {
   switch (textFont) {
-  case TextFont::Neucha:
+  case TextFont::Excalifont:
     return TextFont::JetBrainsMono;
   case TextFont::JetBrainsMono:
     return TextFont::InterDisplay;
   case TextFont::InterDisplay:
-    return TextFont::Neucha;
+    return TextFont::Excalifont;
   }
-  return TextFont::Neucha;
+  return TextFont::InterDisplay;
 }
 
 QString redactionStyleName(RedactionStyle style) {
@@ -827,6 +832,10 @@ CaptureEditor::CaptureEditor(CaptureData capture, CaptureMode mode,
   startupTimingMark("palette config loaded");
   customColor_ = paletteConfig_.custom;
   backgroundConfig_ = loadBackgroundConfig(defaultConfigPath());
+  drawStyle_ = loadEditorSketchStyle(defaultConfigPath()) ? DrawStyle::Sketch
+                                                          : DrawStyle::Clean;
+  textFont_ = defaultTextFont(drawStyle_);
+  pendingSketchSeed_ = freshSketchSeed();
   connect(&backdropWatcher_, &QFutureWatcher<QImage>::finished, this,
           [this] { completeBackdropLoad(); });
   connect(&highlighterProbeWatcher_,
@@ -1749,6 +1758,9 @@ void CaptureEditor::duplicateSelectedAnnotation() {
     // A copy must not share the original's mosaic; give it its own seed.
     copy.redactionSeed = freshRedactionSeed();
   }
+  // Nor a sketch its wobble: two identical wobbles read as a stamp.
+  if (copy.drawStyle == DrawStyle::Sketch)
+    copy.sketchSeed = freshSketchSeed();
   commitAnnotate(std::move(copy));
   if (!annotations_.isEmpty()) {
     selectedAnnotation_ = annotations_.size() - 1;
@@ -1956,6 +1968,59 @@ void CaptureEditor::cycleTextFont() {
   tool_ = Tool::Text;
   setStatus(QStringLiteral("Text: %1 · Shift+T cycles font")
                 .arg(annotationTextFontName(textFont_)));
+}
+
+void CaptureEditor::toggleDrawStyle() {
+  if (dragging_ || textEditing())
+    return;
+  QVector<int> layers;
+  for (const int index : selectedAnnotations_) {
+    if (index >= 0 && index < annotations_.size() &&
+        sketchStyleApplies(annotations_.at(index).kind))
+      layers.push_back(index);
+  }
+  if (!selectedAnnotations_.isEmpty()) {
+    if (layers.isEmpty()) {
+      setStatus(QStringLiteral("Pen, highlighter, redaction and spotlight "
+                               "have one look · K styles shapes, lines, "
+                               "arrows, counters and text"));
+      return;
+    }
+    const DrawStyle next =
+        annotations_.at(layers.constFirst()).drawStyle == DrawStyle::Sketch
+            ? DrawStyle::Clean
+            : DrawStyle::Sketch;
+    for (const int index : layers) {
+      Annotation &layer = annotations_[index];
+      // A label in its style's own face moves to the other style's face; one
+      // given another face with Shift+T keeps it.
+      if (layer.kind == Annotation::Kind::Text &&
+          layer.textFont == defaultTextFont(layer.drawStyle))
+        layer.textFont = defaultTextFont(next);
+      layer.drawStyle = next;
+      layer.sketchSeed = next == DrawStyle::Sketch ? freshSketchSeed() : 0U;
+    }
+    setStatus(QStringLiteral("Selected %1: %2 · K toggles")
+                  .arg(layers.size() == 1
+                           ? QStringLiteral("layer")
+                           : QStringLiteral("%1 layers").arg(layers.size()))
+                  .arg(drawStyleName(next)));
+    commitPatch(layers);
+    return;
+  }
+  drawStyle_ = drawStyle_ == DrawStyle::Sketch ? DrawStyle::Clean
+                                               : DrawStyle::Sketch;
+  textFont_ = defaultTextFont(drawStyle_);
+  setStatus(QStringLiteral("Style: %1 · new layers · K toggles")
+                .arg(drawStyleName(drawStyle_)));
+}
+
+void CaptureEditor::applyDrawStyle(Annotation &annotation) {
+  if (drawStyle_ != DrawStyle::Sketch || !sketchStyleApplies(annotation.kind))
+    return;
+  annotation.drawStyle = DrawStyle::Sketch;
+  annotation.sketchSeed = pendingSketchSeed_;
+  pendingSketchSeed_ = freshSketchSeed();
 }
 
 void CaptureEditor::cycleArrowStyle() {
@@ -3943,6 +4008,8 @@ void CaptureEditor::acceptText(bool keepSelected) {
             : textBackground_;
     if (editingAnnotation_ >= 0 && editingAnnotation_ < annotations_.size()) {
       annotation.id = annotations_.at(editingAnnotation_).id;
+      annotation.drawStyle = annotations_.at(editingAnnotation_).drawStyle;
+      annotation.sketchSeed = annotations_.at(editingAnnotation_).sketchSeed;
       annotations_[editingAnnotation_] = annotation;
       selectedAnnotation_ = editingAnnotation_;
       selectedAnnotations_ = {editingAnnotation_};
@@ -3957,6 +4024,7 @@ void CaptureEditor::acceptText(bool keepSelected) {
                     ? QStringLiteral(
                           "Text added · Backspace removes · Enter edits")
                     : QStringLiteral("Text added · V for select mode"));
+      applyDrawStyle(annotation);
       commitAnnotate(std::move(annotation));
       if (keepSelected && !annotations_.isEmpty()) {
         selectedAnnotation_ = annotations_.size() - 1;
@@ -4827,6 +4895,11 @@ void CaptureEditor::keyPressEvent(QKeyEvent *event) {
     setStatus(heldModifiers(event->modifiers()).testFlag(Qt::ControlModifier)
                   ? QStringLiteral("Insert a band · drag across")
                   : QStringLiteral("Cut: drag across a band to remove it"));
+  } else if (event->key() == Qt::Key_K &&
+             !heldModifiers(event->modifiers())
+                  .testAnyFlags(Qt::ControlModifier | Qt::AltModifier |
+                                Qt::MetaModifier)) {
+    toggleDrawStyle();
   } else if (event->key() == Qt::Key_T &&
              event->modifiers() == Qt::ShiftModifier) {
     cycleTextFont();
@@ -4978,6 +5051,12 @@ CaptureEditor::liveLayers(const QPointF &pointer) const {
           preview.filled = fillShapes_;
         if (tool_ == Tool::Rectangle)
           preview.cornerRadius = cornerRadius_;
+        // The layer being drawn wobbles exactly as it will once placed.
+        if (drawStyle_ == DrawStyle::Sketch &&
+            sketchStyleApplies(preview.kind)) {
+          preview.drawStyle = DrawStyle::Sketch;
+          preview.sketchSeed = pendingSketchSeed_;
+        }
       }
       const QLineF span =
           creationSpan(toUnclampedAnnotationPoint(pointer));
@@ -5006,6 +5085,10 @@ CaptureEditor::liveLayers(const QPointF &pointer) const {
     preview.color = annotationColor();
     preview.color.setAlpha(185);
     preview.size = annotationSize_;
+    if (drawStyle_ == DrawStyle::Sketch) {
+      preview.drawStyle = DrawStyle::Sketch;
+      preview.sketchSeed = pendingSketchSeed_;
+    }
     live.preview = static_cast<int>(live.annotations.size());
     live.annotations.push_back(std::move(preview));
   }
@@ -5235,7 +5318,11 @@ QRegion CaptureEditor::pointerMotionRegion(const QPointF &point,
     const bool hollow = (annotation.kind == Annotation::Kind::Rectangle ||
                          annotation.kind == Annotation::Kind::Ellipse) &&
                         !annotation.filled;
-    if (annotation.kind == Annotation::Kind::Arrow) {
+    if (paintsSketch(annotation)) {
+      // A sketch has no display-scaled parts; its painted bounds hold the
+      // wobble and the double stroke.
+      add(widgetRect(annotationPaintedBounds(annotation)).adjusted(-1, -1, 1, 1));
+    } else if (annotation.kind == Annotation::Kind::Arrow) {
       // The head is sized for the display, so ask for it at this scale.
       add(widgetRect(arrowVisualBounds(annotation, scale)));
     } else if (annotation.kind == Annotation::Kind::Line) {
@@ -6083,6 +6170,7 @@ void CaptureEditor::mousePressEvent(QMouseEvent *event) {
     selectedAnnotation_ = -1;
     setStatus(QStringLiteral("Marker %1 added · V for select mode")
                   .arg(annotation.number));
+    applyDrawStyle(annotation);
     commitAnnotate(std::move(annotation));
     updatePointerCursor();
   } else if (tool_ == Tool::Text) {
@@ -6412,6 +6500,7 @@ void CaptureEditor::mouseReleaseEvent(QMouseEvent *event) {
     // be zero, and it is not the stroke size the other tools share.
     annotation.size =
         tool_ == Tool::Spotlight ? spotlightBorder_ : annotationSize_;
+    applyDrawStyle(annotation);
     selectedAnnotation_ = -1;
     const bool redacted = tool_ == Tool::Redact;
     setStatus(redacted
@@ -7408,6 +7497,7 @@ QVector<QPair<QString, QString>> editorHotkeyEntries() {
           {QStringLiteral("R / E"), QStringLiteral("Rectangle / Ellipse")},
           {QStringLiteral("X"), QStringLiteral("Cut out a band · Ctrl inserts")},
           {QStringLiteral("T"), QStringLiteral("Text")},
+          {QStringLiteral("K"), QStringLiteral("Clean / sketch style")},
           {QStringLiteral("Double click"), QStringLiteral("Edit text layer")},
           {QStringLiteral("1–8"), QStringLiteral("Color")},
           {QStringLiteral("Wheel"), QStringLiteral("Zoom selected / tool size")},

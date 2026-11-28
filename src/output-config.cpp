@@ -82,6 +82,14 @@ QString editorFloatRuleScript(bool floating) {
                         "enabled = false })");
 }
 
+bool loadEditorSketchStyle(const QString &filePath) {
+  QSettings settings(filePath, QSettings::IniFormat);
+  return settings.value(QStringLiteral("editor/style"))
+             .toString()
+             .trimmed()
+             .toLower() == QStringLiteral("sketch");
+}
+
 bool loadEditorWindowFloating(const QString &filePath) {
   QSettings settings(filePath, QSettings::IniFormat);
   return settings.value(QStringLiteral("editor/window"))

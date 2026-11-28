@@ -64,7 +64,9 @@ enum class QuickOutputMode { None, Copy, Save, Both, CopyAndPreview };
 enum class SpotlightShape { Ellipse, Rectangle, RoundedRectangle };
 enum class RedactionStyle { Solid, Pixelate };
 enum class TextBackground { Plain, Pill, Outline };
-enum class TextFont { Neucha, JetBrainsMono, InterDisplay };
+enum class TextFont { InterDisplay, JetBrainsMono, Excalifont };
+/// Clean is upstream's crisp look; Sketch is the hand-drawn one (plan 002).
+enum class DrawStyle { Clean, Sketch };
 enum class ArrowStyle { Standard, Pointy, Curved, Double };
 
 struct Annotation {
@@ -97,7 +99,7 @@ struct Annotation {
   quint32 redactionSeed = 0;
   TextBackground textBackground = TextBackground::Pill;
   /// Typeface is a layer property so reopened and duplicated labels keep it.
-  TextFont textFont = TextFont::Neucha;
+  TextFont textFont = TextFont::InterDisplay;
   ArrowStyle arrowStyle = ArrowStyle::Standard;
   quint64 id = 0;
   /** Explicit quadratic Bezier control for Curved/Double arrows. Empty uses
@@ -109,6 +111,12 @@ struct Annotation {
   QVector<QPointF> rawPoints{};
   /// Pen post-stroke smoothing level (0--6); unused by other layer kinds.
   int smoothingLevel = 0;
+  /// Look of an outlined layer (plan 002). A layer property, like textFont,
+  /// so a document can mix both and reopens exactly as drawn.
+  DrawStyle drawStyle = DrawStyle::Clean;
+  /// Seed of a sketch layer's wobble: set when the layer is created, kept
+  /// when it moves or resizes, and new for a duplicate.
+  quint32 sketchSeed = 0;
 
   bool operator==(const Annotation &) const = default;
 };
@@ -166,7 +174,7 @@ enum class AnnotationLayer { Redaction, Default };
 [[nodiscard]] QString annotationTextFontName(TextFont textFont);
 /** Bundled annotation font at Laqta's logical text size. */
 [[nodiscard]] QFont annotationTextFont(qreal size,
-                                       TextFont textFont = TextFont::Neucha);
+                                       TextFont textFont = TextFont::InterDisplay);
 /**
  * Discovers the focused monitor (name, geometry, scale). Fast: only one
  * `hyprctl monitors` call. Safe to call on the main thread to position the
