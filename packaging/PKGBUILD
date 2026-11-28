@@ -5,12 +5,12 @@
 # Omarchy's package repository.
 
 pkgname=laqta
-pkgver=0.1.0
+pkgver=0.0.0
 pkgrel=1
 pkgdesc="Native Wayland screenshot and annotation overlay for Hyprland, with a clean and a sketch look"
 arch=('x86_64' 'aarch64')
 url="https://github.com/t1nk333r/laqta"
-license=('MIT' 'OFL-1.1')
+license=('MIT' 'OFL-1.1' 'ISC')
 depends=(
   'hyprland'
   'layer-shell-qt'
@@ -34,9 +34,18 @@ options=('!debug')
 
 _tree="$(cd "$startdir/.." && pwd)"
 
+# Laqta tags are laqta-v<version> (upstream's v1.* tags are in the repo too and
+# must not count). Before the first tag: 0.0.0.r<commits>.g<hash>. makepkg
+# writes the result back into pkgver= above; do not commit that change.
 pkgver() {
-  git -C "$_tree" describe --tags --match 'v[0-9]*' 2>/dev/null |
-    sed 's/^v//; s/-\([0-9]*\)-g/.r\1.g/' || printf '%s' "$pkgver"
+  local v
+  if v=$(git -C "$_tree" describe --tags --long --match 'laqta-v[0-9]*' 2>/dev/null); then
+    v=${v#laqta-v}
+    v=$(sed 's/-\([0-9]*\)-g\([0-9a-f]*\)$/.r\1.g\2/' <<<"$v")
+  else
+    v="0.0.0.r$(git -C "$_tree" rev-list --count HEAD).g$(git -C "$_tree" rev-parse --short HEAD)"
+  fi
+  printf '%s\n' "${v//-/_}"
 }
 
 build() {

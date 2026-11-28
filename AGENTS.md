@@ -28,7 +28,10 @@ below that is not about the fork is upstream's guide, renamed.
 ## Syncing upstream
 
 1. `git fetch upstream && git switch -c sync/upstream-<short-sha> upstream/main`
-2. `tools/rename-upstream.sh && git add -A && git commit -m "sync: rename upstream <short-sha>"`
+2. `git checkout origin/main -- tools/rename-upstream.sh` (upstream has no
+   `tools/`; the merge in step 3 is clean because the file is the same on
+   both sides), then
+   `tools/rename-upstream.sh && git add -A && git commit -m "sync: rename upstream <short-sha>"`
 3. `git merge origin/main`, resolve real conflicts, run `bin/test`.
 4. Open a PR and merge it with **Create a merge commit**, never squash: the
    merge commit is what tells git which upstream commits are already in, so
@@ -161,15 +164,17 @@ Dependencies (Arch) are the `depends`, `makedepends` and `checkdepends` in `pack
 
 The release tag is the version; nothing in the tree records it, so a release
 needs no commit. CMake reads it from `git describe` in a checkout, or from
-the `laqta-<version>` directory of a GitHub release tarball.
+the `laqta-laqta-v<version>` directory of a GitHub release tarball.
 
 1. Build and run the smoke test (above) on `main`.
-2. `gh release create v<version> --target main --generate-notes`, then edit
+2. `gh release create laqta-v<version> --target main --generate-notes`, then edit
    the notes into a short list of user-facing changes. The GitHub workflow
    attaches the build artifact to the release.
-3. Laqta's tags start at `v0.1.0`. The fork also carries upstream's `v1.*`
-   tags, so a build from before laqta's first tag reports upstream's base
-   version.
+3. Laqta's tags are `laqta-v<version>`, starting at `laqta-v0.1.0`. The fork also
+   carries upstream's `v1.*` tags, and CMake, `packaging/PKGBUILD` and the
+   release workflow match only `laqta-v*`, so those never name a laqta build.
+   Never push upstream's tags to `origin`. Before the first laqta tag a
+   build reports `dev`.
 
 See `README.md` for user-facing features, keybindings, and install
 instructions — keep it in sync when behavior changes.

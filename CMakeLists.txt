@@ -2,22 +2,23 @@ cmake_minimum_required(VERSION 3.24)
 project(laqta LANGUAGES C CXX)
 
 # The release tag is the version: git describe in a checkout, or the directory
-# name of a GitHub release tarball (laqta-1.26.0). Pass -DLAQTA_VERSION to
-# override it.
+# name of a GitHub release tarball (laqta-laqta-v0.1.0). Pass -DLAQTA_VERSION
+# to override it. Laqta tags are laqta-v<version>: the fork also carries
+# upstream's v1.* tags, which must never name a laqta build.
 set(LAQTA_VERSION "" CACHE STRING "Version to report; derived from the release tag when empty")
 if(NOT LAQTA_VERSION AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
   find_package(Git QUIET)
   if(GIT_FOUND)
     execute_process(
-      COMMAND "${GIT_EXECUTABLE}" describe --tags --match "v[0-9]*"
+      COMMAND "${GIT_EXECUTABLE}" describe --tags --match "laqta-v[0-9]*"
       WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
       OUTPUT_VARIABLE LAQTA_VERSION
       OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-    string(REGEX REPLACE "^v" "" LAQTA_VERSION "${LAQTA_VERSION}")
+    string(REGEX REPLACE "^laqta-v" "" LAQTA_VERSION "${LAQTA_VERSION}")
   endif()
 endif()
 get_filename_component(laqta_source_name "${CMAKE_CURRENT_SOURCE_DIR}" NAME)
-if(NOT LAQTA_VERSION AND laqta_source_name MATCHES "^laqta-([0-9]+(\\.[0-9]+)*)$")
+if(NOT LAQTA_VERSION AND laqta_source_name MATCHES "^laqta-laqta-v([0-9]+(\\.[0-9]+)*)$")
   set(LAQTA_VERSION "${CMAKE_MATCH_1}")
 endif()
 if(NOT LAQTA_VERSION)
