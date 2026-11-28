@@ -1,9 +1,10 @@
 /**
  * @fileoverview The sketch look (plan 002). Namespace `rough` ports parts of
- * rough.js 4.6.6 and hachure-fill 0.5.2; see sketch.hpp for their MIT notice.
- * The rest maps laqta's layers onto it the way Excalidraw maps its elements
- * (packages/element/src/shape.ts): roughness 1, bowing 1, double strokes,
- * vertices preserved, hachure at -41 degrees with a gap of four stroke widths.
+ * rough.js 4.6.6 and hachure-fill 0.5.2. The rest maps laqta's layers onto
+ * it the way Excalidraw maps its elements (packages/element/src/shape.ts):
+ * roughness 1, bowing 1, double strokes, vertices preserved, hachure at -41
+ * degrees with a gap of four stroke widths. sketch.hpp carries all three MIT
+ * notices.
  */
 #include "sketch.hpp"
 

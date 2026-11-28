@@ -1,14 +1,19 @@
 /**
  * @fileoverview The sketch look (plan 002): hand-drawn geometry ported from
- * rough.js, and how laqta's layers are drawn with it.
+ * rough.js, and how laqta's layers are drawn with it, adapted from Excalidraw.
  *
  * The geometry in namespace `rough` is a C++ port of parts of rough.js 4.6.6
  * (https://github.com/rough-stuff/rough, commit 56a2762) and of its
  * hachure-fill 0.5.2 dependency (https://github.com/pshihn/hachure-fill).
  *
+ * How layers map onto it (roughness, adjustRoughness, generateRoughOptions,
+ * the rounded-rectangle path and the arrowheads) is adapted from Excalidraw
+ * (https://github.com/excalidraw/excalidraw, packages/element/src/shape.ts).
+ *
  * rough.js: Copyright (c) 2019 Preet Shihn.
  * hachure-fill: Copyright (c) 2023 Preet Shihn.
- * Both are distributed under the MIT License:
+ * Excalidraw: Copyright (c) 2020 Excalidraw.
+ * All three are distributed under the MIT License:
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to
