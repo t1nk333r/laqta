@@ -13,7 +13,8 @@
   font/lines/squares …etc". Asked what that means, the owner chose **"Both,
   switchable"**: clean by default, plus a sketch mode (a rough.js port and
   Excalifont) switched by a key and a config setting.
-- **State**: PLANNED
+- **State**: DONE 2026-11-29 (see Evidence, and Deviations for what differs
+  from the design below)
 
 ## Problem
 
@@ -131,3 +132,97 @@ hachure fills and Excalidraw's handwriting font.
 
 - The look at 1× and 1.25× scale on IO, compared with excalidraw.com.
 - Whether `K` is the right key.
+
+## Deviations
+
+- **Curved and double arrows draw their shaft with rough.js's `path()`**, the
+  quadratic `M start Q control end` raised to a cubic as path-data-parser
+  does, not with `curve()`. `curve()` through points sampled off the
+  quadratic kinked near the ends with few points and wobbled all along with
+  many (both looked at in the sample sheets). `curve()` is therefore not
+  ported; `line`, `linearPath`, `rectangle`, `ellipse`, `path` (lines and
+  cubics) and the hachure filler are.
+- **Stroke width is half the clean pen** (`max(1, size / 2)`): Excalidraw's
+  "bold" at the default size 4 (stroke 2, hachure weight 1, gap 8). A wider
+  ratio (0.6) looked closer to the clean weight but pushed the hachure weight
+  past 1 px, off Qt's thin-line path: the 50-layer paint below went from
+  5.0 ms to 18.5 ms (0.55: 21.8 ms, 0.75: 15.4 ms).
+- **Marker**: rough.js's "solid" ellipse fill (a second rough pass, filled
+  non-zero as rough.js's canvas does) under a rough outline in the layer's
+  colour, number in white Excalifont. The clean marker's white ring is not
+  drawn; Excalidraw has no counter to copy.
+- **Rounded rectangle fill polygon**: rough.js flattens the SVG path with
+  points-on-path; laqta flattens the same clean outline with
+  `QPainterPath::toFillPolygon()`. Neither draws a random number, so the
+  hachure stays deterministic; only the polygon's vertex spacing differs.
+- **K and text**: K also restyles a selected label; one in its style's own
+  face (Inter Display for clean, Excalifont for sketch) moves to the other
+  style's face, one given another face with Shift+T keeps it. K restyles
+  every selected layer that has a sketch look as one patch; with only pen,
+  highlighter, redaction or spotlight layers selected it changes nothing and
+  says so.
+- **Shift+T order** is Inter Display, Excalifont, JetBrains Mono: upstream's
+  cycle with Excalifont in Neucha's place.
+- **A clean layer has seed 0.** The seed is drawn when a layer becomes
+  sketch (created, toggled, duplicated) and dropped when it turns clean, so
+  the log round-trips exactly without writing anything for clean layers.
+- **Repaint damage** for a sketch layer is its painted-bounds rectangle,
+  not the clean outline strips the editor uses for hollow shapes.
+- The smoke suite gained `--sketch-checks` to run only the sketch checks.
+
+## Evidence
+
+- **Excalifont**: Excalidraw publishes no TTF/OTF; current `main` splits
+  the face into seven WOFF2 subsets
+  (`packages/excalidraw/fonts/Excalifont/index.ts`). The whole face, version
+  1.000, is in one file up to commit `b479f3bd6553be5730e3b60beb8eee5bd9905b37`
+  (`packages/excalidraw/fonts/woff2/Excalifont/Excalifont-Regular.woff2`,
+  52,296 bytes, SHA-256
+  `ee41ec4c06bfa0728665499de6f4b4019e7953119ab20b5aeb5917f1609c3b2a`); the
+  split came in `61623bbeba` ("new fonts structure"). A probe against Qt
+  6.12.0 on Arch loaded it as is: `addApplicationFont` returned id 0,
+  family `Excalifont`, exact match, glyphs for `A` and `Ж`. It is bundled
+  unconverted. Coverage (fc-scan): Basic Latin, Latin-1, Latin Extended-A,
+  Greek (no U+03A9), Cyrillic. Virgil was not needed.
+- **rough.js source** read from a clone of rough-stuff/rough at `56a2762`
+  (4.6.6) and pshihn/hachure-fill 0.5.2; Excalidraw's options from
+  `packages/element/src/shape.ts` (`generateRoughOptions`,
+  `adjustRoughness`, arrowhead line options). The generator matches rough.js
+  bit for bit: `tests/sketch-smoke.cpp` checks seed 1's first two values,
+  48271 / 2^31 and 182605793 / 2^31.
+- **Clean renders are byte-identical to before.** A scratch probe built from
+  `git archive 71985de` rendered a fixture of every kind (four arrow styles
+  and a bent double, line, pen, highlighter, plain/rounded/filled rectangle,
+  hollow/filled ellipse, solid/pixelated redaction, two spotlights, marker,
+  three text layers in JetBrains Mono and Inter Display) four ways: plain,
+  on the Slate backdrop (Framed), painted at editor scale 0.5, and its
+  painted bounds; plus all font-free layers in one Aurora/Overflow document
+  and the SHA-256 of the whole fixture's saved operation log (5,239 bytes).
+  The same fixture, copied verbatim into `tests/sketch-smoke.cpp`, prints
+  identical digests for all 21 cases, font cases included
+  (`LAQTA_PRINT_CLEAN_DIGESTS=1 build/laqta_tests --sketch-checks`, diffed
+  with the probe's output: no difference). The test asserts the digests of
+  the font-free cases, every non-text bound, the combined document and the
+  log; text and marker pixels depend on the machine's FreeType and on the
+  system's Noto Sans (the clean marker's face), which CI does not install.
+  A Qt upgrade that changes raster output would change these digests; check
+  such a change against a build of the old tree before re-recording them.
+- **Bounds**: every sketch kind, ten seeds and sizes 2, 4, 7 and 12, paints
+  only inside `annotationPaintedBounds()` rounded out to whole pixels, as
+  canvas growth and damage use it. At pixel precision Qt's antialiasing
+  touched a pixel 0.46 px past the exact bound (alpha 4) for a 1 px pen, so
+  the check uses the aligned rectangle, which is what both consumers read.
+- **Speed** (`checkSpeed`, best of five, 50 layers of five kinds, a third
+  filled, onto 1920x1080): clean 1.03 ms, sketch 5.02 ms;
+  `captureCanvasRect` over the same layers: clean 0.003 ms, sketch 0.10 ms.
+  No cache: the sketch is rebuilt on every paint, which keeps it a pure
+  function of the layer.
+- **Look**: clean and sketch sample sheets at 1x and 2x
+  (`build/smoke-output/capture-sketch-sheet@{1,2}x.png`, written by the
+  suite) were compared by eye with Excalidraw's look: rough double strokes,
+  overlapping ellipse closure, -41 degree hachure, open arrowheads,
+  Excalifont labels on the cream pill.
+- `LANG=en_US.UTF-8 bin/test` at `41aabc0`:
+  `1/2 Test #1: laqta_tests ...... Passed 32.27 sec`,
+  `2/2 Test #2: laqta_lint ...... Passed 44.47 sec`,
+  `100% tests passed out of 2`.

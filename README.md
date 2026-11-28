@@ -54,9 +54,16 @@ preview keeps it on screen.
   freehand strokes; and translucent highlighter
   strokes that automatically match and stay straight across screenshot text (with
   freehand fallback), plus hollow or filled rectangles (optionally rounded) and
-  ellipses, numbered markers, editable text in Neucha, JetBrains Mono, or Inter
-  Display (plain, outlined, or on a readability pill), and secure redaction with
+  ellipses, numbered markers, editable text in Inter Display, JetBrains Mono, or
+  Excalifont (plain, outlined, or on a readability pill), and secure redaction with
   opaque or randomized non-spatial mosaic output.
+- Two looks, clean (the default) and an Excalidraw-style sketch: wobbly,
+  double-stroked rectangles, ellipses, lines, arrows and markers, hachure fills,
+  and Excalifont labels. `K` switches the next layers or restyles the selected
+  ones; a document can mix both, and every layer keeps its look when reopened.
+  The sketch geometry is a port of [rough.js](https://github.com/rough-stuff/rough)
+  and is seeded per layer, so a sketch never changes once drawn. Pen,
+  highlighter, redaction and spotlight look the same in both.
 - Per-layer preset or custom colors (including highlighter ink), undo/redo history,
   one-click whole-image or drag-region OCR (the recognized text is shown beside
   the image and copied to the clipboard),
@@ -349,6 +356,10 @@ window = floating
 # opaque (default): a windowed editor paints a solid backdrop.
 # translucent: it keeps the overlay's see-through dim.
 backdrop = opaque
+# clean (default): crisp shapes and Inter Display labels.
+# sketch: new layers start in the hand-drawn look, with Excalifont labels.
+# K switches either way while editing.
+style = clean
 
 [output]
 # Save fresh captures while still copying and showing the timed preview.
@@ -463,8 +474,9 @@ region after changing the display layout.
 | `E` | Ellipse; shares the shape submenu and filled/hollow toggle |
 | `D` | Redact; press again to toggle randomized pixelation or solid redaction |
 | `X` | Cut out a band; drag to preview the crossed-out strip, then release to remove and collapse it. **Ctrl** (with Cut armed, or **Ctrl+X**) inserts a band instead; the cut icon becomes a split-plus |
-| `T` | Text on a cream readability pill, with Neucha as the default. Click for a one-line label, or drag a box to give it room for several lines: Enter moves to the next line while there is room and commits on the last one; `Shift+Enter` always adds a line; `Esc` commits the text and dismisses the annotator; long text wraps at the current canvas edge by default, while moving it or dragging its width handle beyond that edge expands the canvas; clicking away keeps the text; press T again to toggle the pill |
-| `Shift+T` | Cycle the next or selected text through Neucha, JetBrains Mono, and Inter Display |
+| `T` | Text on a cream readability pill, in Inter Display (Excalifont in the sketch style). Click for a one-line label, or drag a box to give it room for several lines: Enter moves to the next line while there is room and commits on the last one; `Shift+Enter` always adds a line; `Esc` commits the text and dismisses the annotator; long text wraps at the current canvas edge by default, while moving it or dragging its width handle beyond that edge expands the canvas; clicking away keeps the text; press T again to toggle the pill |
+| `Shift+T` | Cycle the next or selected text through Inter Display, Excalifont, and JetBrains Mono |
+| `K` | Switch between the clean and sketch styles: with layers selected, restyle them (one undoable step; a label in its style's face changes face too); otherwise set the style of the next layers |
 | `O` | Recognize and copy all text in the current image |
 | `B` | Cycle shadowed colors, window gray (shadowed and flat), and Off |
 | `Shift+B` | Toggle the screenshot card's drop shadow; on by default |
@@ -661,6 +673,6 @@ This standalone repository was extracted with `git filter-repo` from the origina
 system-customization repository. The former `omasnap/` directory was promoted to
 the repository root while retaining its relevant commit history.
 
-The bundled Neucha, JetBrains Mono, and Inter Display fonts are distributed
+The bundled Inter Display, JetBrains Mono, and Excalifont fonts are distributed
 under the SIL Open Font License. Their provenance and hashes are recorded in
 `assets/FONTS.md`; their licenses are installed with the application.
