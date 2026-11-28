@@ -668,6 +668,17 @@ Thanks to their authors and contributors for establishing the interaction patter
 this project possible. Laqta is an independent implementation and is not
 affiliated with those projects.
 
+Laqta is a fork of [Omasnap](https://github.com/omacom/omasnap); thanks to Tobi Lütke and
+its contributors for the whole application this builds on.
+
+The sketch style comes from [Excalidraw](https://excalidraw.com/)
+([source](https://github.com/excalidraw/excalidraw)): its look, the way it maps shapes onto
+[rough.js](https://github.com/rough-stuff/rough) by Preet Shihn, and its handwriting font,
+Excalifont. Laqta ports rough.js and adapts Excalidraw's shape code to C++ under their MIT
+licences and bundles Excalifont under the SIL Open Font License; `NOTICE.md` lists them. Thanks
+to the Excalidraw team and contributors and to Preet Shihn. Laqta is not affiliated with
+Excalidraw.
+
 ## Project history
 
 This standalone repository was extracted with `git filter-repo` from the original Omarchy
