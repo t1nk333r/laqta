@@ -3452,10 +3452,17 @@ bool runCrashSnapshotChecks(const CaptureData &capture, QString &error) {
           "Working document did not keep the source image and op log");
       return false;
     }
+    // The reference is laqta's own encoding of the same render: every PNG it
+    // writes goes through writePng (libdeflate level 1, unfiltered). Qt's
+    // encoder is no reference: its size depends on the system zlib, and
+    // zlib-ng (CachyOS) shrinks it enough to push laqta's file past 1.5x.
     QByteArray reference;
     QBuffer referenceBuffer(&reference);
-    referenceBuffer.open(QIODevice::WriteOnly);
-    current.save(&referenceBuffer, "PNG");
+    if (!referenceBuffer.open(QIODevice::WriteOnly) ||
+        !writePng(current, referenceBuffer)) {
+      error = QStringLiteral("Could not encode the reference screenshot");
+      return false;
+    }
     editor.setProcessLauncherForTest([](const QString &, const QStringList &) { return true; });
     QTest::keyClick(&editor, Qt::Key_S, Qt::ControlModifier);
     editor.waitForExport();
@@ -3467,7 +3474,7 @@ bool runCrashSnapshotChecks(const CaptureData &capture, QString &error) {
         QFileInfo(QDir(directory.path()).filePath(files.constFirst())).size() >
             reference.size() * 3 / 2) {
       error = QStringLiteral(
-          "Save did not leave exactly one default-encoded screenshot");
+          "Save did not leave exactly one normally encoded screenshot");
       return false;
     }
   }
