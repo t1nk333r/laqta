@@ -124,6 +124,15 @@ Ask, in order:
    redundant way to do the same thing next to, because they didn't know it
    existed.
 
+## Excalifont is WOFF2
+
+The sketch style's font, `assets/Excalifont-Regular.woff2`, is bundled as
+Excalidraw publishes it (plan 002): no TTF or OTF exists upstream. Qt loads
+WOFF2 through FreeType, so this needs a FreeType built with Brotli. Arch's
+`freetype2` is, and Qt uses the system FreeType there. With a FreeType
+without Brotli the font fails to load and `laqta` exits at startup with an
+error instead of drawing sketch labels in a substitute face.
+
 ## Binary size
 
 The pin icon in `src/icons.cpp` uses [Lucide's pin geometry](https://github.com/lucide-icons/lucide/blob/main/icons/pin.svg),
@@ -132,7 +141,7 @@ adapted to the existing `QPainterPath` renderer. Its ISC notice is in
 SVG renderer, or theme lookup is needed.
 
 Single, statically-linked-where-practical binary, installed to
-`/usr/bin/laqta` by its package (`pkgbuilds/laqta` in omacom/omarchy-pkgs). Every
+`/usr/bin/laqta` by its package (`packaging/PKGBUILD`). Every
 dependency added here is weight every user carries on every install and
 every update. If a feature can be built with what's already linked, that's
 the implementation to ship.

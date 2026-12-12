@@ -1,6 +1,10 @@
 # Laqta
 
-See the [releases](https://github.com/omacom/omasnap/releases) for what changed in each version.
+Laqta (لقطة, "a shot") is a fork of [Omasnap](https://github.com/omacom/omasnap) by
+Tobi Lütke and its contributors. It keeps upstream's capture, editor and pins, drops the
+dependency on Omarchy's package repository, and adds a switchable Excalidraw-style
+sketch look (plan 002). See the [releases](https://github.com/t1nk333r/laqta/releases)
+for what changed in each version, and `plans/` for why.
 
 A native Wayland screenshot and annotation overlay designed for Omarchy and Hyprland.
 It captures the focused monitor before mapping an exclusive layer-shell surface, so the
@@ -50,9 +54,17 @@ preview keeps it on screen.
   freehand strokes; and translucent highlighter
   strokes that automatically match and stay straight across screenshot text (with
   freehand fallback), plus hollow or filled rectangles (optionally rounded) and
-  ellipses, numbered markers, editable text in Neucha, JetBrains Mono, or Inter
-  Display (plain, outlined, or on a readability pill), and secure redaction with
+  ellipses, numbered markers, editable text in Inter Display, JetBrains Mono, or
+  Excalifont (plain, outlined, or on a readability pill), and secure redaction with
   opaque or randomized non-spatial mosaic output.
+- Two looks, clean (the default) and an Excalidraw-style sketch: wobbly,
+  double-stroked rectangles, ellipses, lines, arrows and markers, hachure fills,
+  and Excalifont labels. `K` switches the next layers or restyles the selected
+  ones; a document can mix both, and every layer keeps its look when reopened.
+  The sketch geometry is a port of [rough.js](https://github.com/rough-stuff/rough)
+  and is seeded per layer, so a layer keeps its wobble when moved, undone or
+  reopened (resizing or restyling it draws a new one). Pen,
+  highlighter, redaction and spotlight look the same in both.
 - Per-layer preset or custom colors (including highlighter ink), undo/redo history,
   one-click whole-image or drag-region OCR (the recognized text is shown beside
   the image and copied to the clipboard),
@@ -111,9 +123,11 @@ Runtime commands used by the application:
 - `omarchy-notification-send` when available; saved captures include a thumbnail and
   reopen in Laqta when clicked. Notification failure does not invalidate output.
 
-## Install on Omarchy
+## Install
 
-Omarchy installs Laqta as a package, built by `pkgbuilds/laqta` in [omacom/omarchy-pkgs](https://github.com/omacom/omarchy-pkgs) from each release. Installing it does not modify Hyprland configuration.
+`packaging/PKGBUILD` builds the checkout it sits in, so `cd packaging && makepkg -si`
+installs that tree as the `laqta` package. Installing it does not modify Hyprland
+configuration.
 
 Pinned-window placement uses the Lua dispatcher on Omarchy’s Hyprland.
 
@@ -160,7 +174,7 @@ extensions; they do not install native executables or system packages.
 
 ### Building by hand
 
-The dependencies are the `depends` and `makedepends` in that PKGBUILD. `bin/build` builds into `build/`, so `build/laqta` runs without installing, and `cmake --install build --prefix ~/.local` installs the binary, desktop entry, icon and font licenses under `~/.local`.
+The dependencies are the `depends` and `makedepends` in `packaging/PKGBUILD`. `bin/build` builds into `build/`, so `build/laqta` runs without installing, and `cmake --install build --prefix ~/.local` installs the binary, desktop entry, icon and font licenses under `~/.local`.
 
 ## CLI capture modes
 
@@ -343,6 +357,10 @@ window = floating
 # opaque (default): a windowed editor paints a solid backdrop.
 # translucent: it keeps the overlay's see-through dim.
 backdrop = opaque
+# clean (default): crisp shapes and Inter Display labels.
+# sketch: new layers start in the hand-drawn look, with Excalifont labels.
+# K switches either way while editing.
+style = clean
 
 [output]
 # Save fresh captures while still copying and showing the timed preview.
@@ -457,8 +475,9 @@ region after changing the display layout.
 | `E` | Ellipse; shares the shape submenu and filled/hollow toggle |
 | `D` | Redact; press again to toggle randomized pixelation or solid redaction |
 | `X` | Cut out a band; drag to preview the crossed-out strip, then release to remove and collapse it. **Ctrl** (with Cut armed, or **Ctrl+X**) inserts a band instead; the cut icon becomes a split-plus |
-| `T` | Text on a cream readability pill, with Neucha as the default. Click for a one-line label, or drag a box to give it room for several lines: Enter moves to the next line while there is room and commits on the last one; `Shift+Enter` always adds a line; `Esc` commits the text and dismisses the annotator; long text wraps at the current canvas edge by default, while moving it or dragging its width handle beyond that edge expands the canvas; clicking away keeps the text; press T again to toggle the pill |
-| `Shift+T` | Cycle the next or selected text through Neucha, JetBrains Mono, and Inter Display |
+| `T` | Text on a cream readability pill, in Inter Display (Excalifont in the sketch style). Click for a one-line label, or drag a box to give it room for several lines: Enter moves to the next line while there is room and commits on the last one; `Shift+Enter` always adds a line; `Esc` commits the text and dismisses the annotator; long text wraps at the current canvas edge by default, while moving it or dragging its width handle beyond that edge expands the canvas; clicking away keeps the text; press T again to toggle the pill |
+| `Shift+T` | Cycle the next or selected text through Inter Display, Excalifont, and JetBrains Mono |
+| `K` | Switch between the clean and sketch styles: with layers selected, restyle them (one undoable step; a label in its style's face changes face too); otherwise set the style of the next layers |
 | `O` | Recognize and copy all text in the current image |
 | `B` | Cycle shadowed colors, window gray (shadowed and flat), and Off |
 | `Shift+B` | Toggle the screenshot card's drop shadow; on by default |
@@ -634,7 +653,7 @@ The trace also breaks native capture into Wayland registry, buffer allocation, f
 and pixel handoff stages, and marks output readiness separately from subsequent
 recent-history persistence. It is completely silent by default.
 
-`.github/workflows/test.yml` runs `bin/build` and `bin/test` in an Arch Linux container on every push and pull request, with the dependencies read from omarchy-pkgs' PKGBUILD. A `v*` tag runs `.github/workflows/release.yml`, which attaches a staged Linux build to the GitHub release.
+`.github/workflows/test.yml` runs `bin/build` and `bin/test` in an Arch Linux container on every push and pull request, with the dependencies read from `packaging/PKGBUILD`. A `v*` tag runs `.github/workflows/release.yml`, which attaches a staged Linux build to the GitHub release.
 
 ## Acknowledgements
 
@@ -649,12 +668,23 @@ Thanks to their authors and contributors for establishing the interaction patter
 this project possible. Laqta is an independent implementation and is not
 affiliated with those projects.
 
+Laqta is a fork of [Omasnap](https://github.com/omacom/omasnap); thanks to Tobi Lütke and
+its contributors for the whole application this builds on.
+
+The sketch style comes from [Excalidraw](https://excalidraw.com/)
+([source](https://github.com/excalidraw/excalidraw)): its look, the way it maps shapes onto
+[rough.js](https://github.com/rough-stuff/rough) by Preet Shihn, and its handwriting font,
+Excalifont. Laqta ports rough.js and adapts Excalidraw's shape code to C++ under their MIT
+licences and bundles Excalifont under the SIL Open Font License; `NOTICE.md` lists them. Thanks
+to the Excalidraw team and contributors and to Preet Shihn. Laqta is not affiliated with
+Excalidraw.
+
 ## Project history
 
 This standalone repository was extracted with `git filter-repo` from the original Omarchy
 system-customization repository. The former `omasnap/` directory was promoted to
 the repository root while retaining its relevant commit history.
 
-The bundled Neucha, JetBrains Mono, and Inter Display fonts are distributed
+The bundled Inter Display, JetBrains Mono, and Excalifont fonts are distributed
 under the SIL Open Font License. Their provenance and hashes are recorded in
 `assets/FONTS.md`; their licenses are installed with the application.

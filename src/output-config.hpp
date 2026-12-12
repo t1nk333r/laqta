@@ -32,6 +32,11 @@ struct OutputConfig {
  *  the default and any other value. */
 [[nodiscard]] bool loadEditorWindowMode(const QString &filePath);
 
+/** True when [editor] style = sketch: new layers start in the hand-drawn
+ *  look (plan 002). Clean is the default and any other value; K switches
+ *  either way while editing. */
+[[nodiscard]] bool loadEditorSketchStyle(const QString &filePath);
+
 /** True unless [editor] window = tiled: a windowed editor asks the
  *  compositor to float it at its natural size; tiled leaves it to the
  *  layout. */

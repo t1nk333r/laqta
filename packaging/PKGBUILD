@@ -1,0 +1,79 @@
+# Maintainer: t1nk33r
+# Builds the checkout this file sits in: `makepkg -si` here installs exactly
+# that tree, and CI reads the dependency arrays below. It is laqta's own copy
+# of omacom/omarchy-pkgs' pkgbuilds/omasnap recipe, so nothing here depends on
+# Omarchy's package repository.
+
+pkgname=laqta
+pkgver=0.0.0
+pkgrel=1
+pkgdesc="Native Wayland screenshot and annotation overlay for Hyprland, with a clean and a sketch look"
+arch=('x86_64' 'aarch64')
+url="https://github.com/t1nk333r/laqta"
+license=('MIT' 'OFL-1.1' 'ISC')
+depends=(
+  'hyprland'
+  'layer-shell-qt'
+  'libdeflate'
+  'qt6-base'
+  'tesseract'
+  'tesseract-data-eng'
+  'wayland'
+  'wl-clipboard'
+  'xdg-utils'
+)
+makedepends=(
+  'cmake'
+  'git'
+  'ninja'
+  'pkgconf'
+  'wayland-protocols'
+)
+checkdepends=('clang')
+options=('!debug')
+
+_tree="$(cd "$startdir/.." && pwd)"
+
+# Laqta tags are laqta-v<version> (upstream's v1.* tags are in the repo too and
+# must not count). Before the first tag: 0.0.0.r<commits>.g<hash>. makepkg
+# writes the result back into pkgver= above; do not commit that change.
+pkgver() {
+  local v
+  if v=$(git -C "$_tree" describe --tags --long --match 'laqta-v[0-9]*' 2>/dev/null); then
+    v=${v#laqta-v}
+    v=$(sed 's/-\([0-9]*\)-g\([0-9a-f]*\)$/.r\1.g\2/' <<<"$v")
+  else
+    v="0.0.0.r$(git -C "$_tree" rev-list --count HEAD).g$(git -C "$_tree" rev-parse --short HEAD)"
+  fi
+  printf '%s\n' "${v//-/_}"
+}
+
+build() {
+  cmake -S "$_tree" -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build --parallel
+}
+
+check() {
+  # The smoke suite fsyncs its working documents and waits up to 5 s for them
+  # to settle; flush the build's dirty pages first so those waits hold.
+  local runtime_dir status
+  sync
+  runtime_dir=$(mktemp -d /dev/shm/laqta-runtime.XXXXXX)
+  if QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 \
+    XDG_RUNTIME_DIR="$runtime_dir" \
+    ctest --test-dir build --output-on-failure --no-tests=error; then
+    status=0
+  else
+    status=$?
+  fi
+  rm -r -- "$runtime_dir"
+  return "$status"
+}
+
+package() {
+  cmake --install build --prefix "$pkgdir/usr"
+  install -Dm644 "$_tree/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 "$_tree/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

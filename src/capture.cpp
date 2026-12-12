@@ -6,6 +6,7 @@
 #include "pin-layout.hpp"
 #include "png.hpp"
 #include "recent-snaps.hpp"
+#include "sketch.hpp"
 #include "stroke-smoothing.hpp"
 #include "output-config.hpp"
 #include "startup-timing.hpp"
@@ -55,7 +56,8 @@ constexpr qreal kFramedLayerMargin = 15.0;
 
 bool loadCaptureFonts() {
   static const std::array<int, 3> fontIds{
-      QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/Neucha.ttf")),
+      QFontDatabase::addApplicationFont(
+          QStringLiteral(":/fonts/Excalifont-Regular.woff2")),
       QFontDatabase::addApplicationFont(
           QStringLiteral(":/fonts/JetBrainsMono-Regular.ttf")),
       QFontDatabase::addApplicationFont(
@@ -65,14 +67,14 @@ bool loadCaptureFonts() {
 
 QString annotationTextFontName(TextFont textFont) {
   switch (textFont) {
-  case TextFont::Neucha:
-    return QStringLiteral("Neucha");
+  case TextFont::Excalifont:
+    return QStringLiteral("Excalifont");
   case TextFont::JetBrainsMono:
     return QStringLiteral("JetBrains Mono");
   case TextFont::InterDisplay:
     return QStringLiteral("Inter Display");
   }
-  return QStringLiteral("Neucha");
+  return QStringLiteral("Inter Display");
 }
 
 QFont annotationTextFont(qreal size, TextFont textFont) {
@@ -195,6 +197,9 @@ QRectF annotationPaintedBounds(const Annotation &annotation) {
     return QRectF();
   if (annotation.kind == Annotation::Kind::Text)
     return annotationTextBounds(annotation).adjusted(-1, -1, 1, 1);
+  // A sketch strays past the clean geometry by its wobble and double stroke.
+  if (paintsSketch(annotation))
+    return sketchPaintedBounds(annotation);
   if (annotation.kind == Annotation::Kind::Marker) {
     const qreal diameter = std::max<qreal>(24.0, annotation.size * 6.0);
     const qreal antialias =
@@ -776,6 +781,10 @@ void drawAnnotation(QPainter &painter, const Annotation &annotation,
   if (annotation.kind == Annotation::Kind::Redaction ||
       annotation.kind == Annotation::Kind::Spotlight)
     return;
+  if (paintsSketch(annotation)) {
+    paintSketchAnnotation(painter, annotation);
+    return;
+  }
 
   const qreal width = std::max<qreal>(2.0, annotation.size);
   QPen pen(annotation.color, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
@@ -1082,6 +1091,66 @@ QRect pixelSelection(const CaptureData &capture, const QRectF &selection) {
 
 QRectF arrowVisualBounds(const Annotation &annotation, qreal displayScale) {
   return arrowVisualBoundsInternal(annotation, displayScale);
+}
+
+SketchArrowFrame sketchArrowFrame(const Annotation &annotation) {
+  // The same proportions as makeArrowGeometry(), at the natural 1.0 display
+  // scale: a sketch arrow looks the same at every zoom.
+  SketchArrowFrame frame;
+  const QPointF chord = annotation.end - annotation.start;
+  const qreal length = QLineF(QPointF(), chord).length();
+  if (length < 1.0)
+    return frame;
+  const auto openHead = [](const QPointF &tip, const QPointF &direction,
+                           qreal sideLength) {
+    const qreal span = QLineF(QPointF(), direction).length();
+    const QPointF along = span < 0.001 ? QPointF(1, 0) : direction / span;
+    const QPointF across(-along.y(), along.x());
+    const QPointF root =
+        tip - along * (sideLength * std::cos(kOpenHeadHalfAngle));
+    const qreal side = sideLength * std::sin(kOpenHeadHalfAngle);
+    return SketchArrowFrame::Head{tip, root + across * side,
+                                  root - across * side};
+  };
+  if (annotation.arrowStyle == ArrowStyle::Curved ||
+      annotation.arrowStyle == ArrowStyle::Double) {
+    frame.curved = true;
+    frame.control = curveControl(annotation);
+    const qreal headSide = arrowMetric(annotation.size, kCurvedHeadSides);
+    const auto tangentOrChord = [](const QPointF &tangent,
+                                   const QPointF &fallback) {
+      return QLineF(QPointF(), tangent).length() < 0.001 ? fallback : tangent;
+    };
+    frame.heads.push_back(openHead(
+        annotation.end, tangentOrChord(annotation.end - frame.control, chord),
+        headSide));
+    if (annotation.arrowStyle == ArrowStyle::Double)
+      frame.heads.push_back(openHead(
+          annotation.start,
+          tangentOrChord(annotation.start - frame.control, -chord), headSide));
+    return frame;
+  }
+  const bool pointy = annotation.arrowStyle == ArrowStyle::Pointy;
+  const QPointF along = chord / length;
+  const QPointF across(-along.y(), along.x());
+  const qreal headLength =
+      std::min(arrowMetric(annotation.size, pointy ? kPointyHeadLengths
+                                                   : kStandardHeadLengths),
+               length * 0.95);
+  const qreal headHalfHeight =
+      arrowMetric(annotation.size,
+                  pointy ? kPointyHeadHeights : kStandardHeadHeights) /
+      2.0;
+  const qreal outerX = length - headLength;
+  const qreal wingX =
+      pointy ? outerX - headLength * kPointyWingBackRatio : outerX;
+  const qreal wingHalfHeight =
+      pointy ? headHalfHeight * (1.0 + kPointyWingHeightRatio) : headHalfHeight;
+  frame.heads.push_back(
+      {annotation.end,
+       arrowPoint(annotation.start, along, across, wingX, wingHalfHeight),
+       arrowPoint(annotation.start, along, across, wingX, -wingHalfHeight)});
+  return frame;
 }
 
 QPointF arrowCurveHandlePoint(const Annotation &annotation) {
@@ -2292,22 +2361,23 @@ namespace {
 
 QString textFontStyleName(TextFont textFont) {
   switch (textFont) {
-  case TextFont::Neucha:
-    return QStringLiteral("neucha");
+  case TextFont::Excalifont:
+    return QStringLiteral("excalifont");
   case TextFont::JetBrainsMono:
     return QStringLiteral("jetbrains-mono");
   case TextFont::InterDisplay:
     return QStringLiteral("inter-display");
   }
-  return QStringLiteral("neucha");
+  return QStringLiteral("inter-display");
 }
 
 TextFont textFontFromStyleName(const QString &name) {
   if (name == QStringLiteral("jetbrains-mono"))
     return TextFont::JetBrainsMono;
-  if (name == QStringLiteral("inter-display"))
-    return TextFont::InterDisplay;
-  return TextFont::Neucha;
+  // Neucha, upstream's handwriting face, gave way to Excalifont (plan 002).
+  if (name == QStringLiteral("excalifont") || name == QStringLiteral("neucha"))
+    return TextFont::Excalifont;
+  return TextFont::InterDisplay;
 }
 
 QString canvasBoundaryModeName(CanvasBoundaryMode mode) {
@@ -2384,6 +2454,12 @@ QJsonObject annotationToJson(const Annotation &annotation) {
   }
   if (annotation.filled)
     object.insert(QStringLiteral("filled"), true);
+  // Written only for sketch layers, so a clean document's log is unchanged.
+  if (annotation.drawStyle == DrawStyle::Sketch) {
+    object.insert(QStringLiteral("style"), drawStyleName(annotation.drawStyle));
+    object.insert(QStringLiteral("sketchSeed"),
+                  QString::number(annotation.sketchSeed));
+  }
   if (annotation.cornerRadius > 0.0)
     object.insert(QStringLiteral("cornerRadius"), annotation.cornerRadius);
   if (annotation.textBackground == TextBackground::Plain)
@@ -2446,6 +2522,15 @@ bool annotationFromJson(const QJsonObject &object, Annotation &annotation,
   annotation.redactionSeed =
       object.value(QStringLiteral("seed")).toString().toUInt();
   annotation.filled = object.value(QStringLiteral("filled")).toBool(false);
+  annotation.drawStyle =
+      object.value(QStringLiteral("style")).toString() ==
+              drawStyleName(DrawStyle::Sketch)
+          ? DrawStyle::Sketch
+          : DrawStyle::Clean;
+  annotation.sketchSeed =
+      annotation.drawStyle == DrawStyle::Sketch
+          ? object.value(QStringLiteral("sketchSeed")).toString().toUInt()
+          : 0U;
   annotation.cornerRadius =
       object.value(QStringLiteral("cornerRadius")).toDouble(0.0);
   const QString textBackground =

@@ -289,8 +289,12 @@ int main(int argc, char **argv) {
       !parser.isSet(QStringLiteral("editor")))
     quickOutputMode = QuickOutputMode::CopyAndPreview;
   startupTimingMark("options resolved");
-  if (!loadCaptureFonts())
+  if (!loadCaptureFonts()) {
+    // Excalifont ships as WOFF2, which needs a FreeType built with Brotli.
+    qCritical() << "Could not load the bundled annotation fonts (Excalifont "
+                   "is WOFF2: Qt's FreeType needs Brotli support)";
     return 1;
+  }
   startupTimingMark("capture font loaded");
   application.setQuitOnLastWindowClosed(true);
 

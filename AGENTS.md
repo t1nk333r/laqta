@@ -1,7 +1,44 @@
 # Laqta — Agent Guide
 
+Laqta is t1nk33r's fork of [omacom/omasnap](https://github.com/omacom/omasnap)
+(MIT, Tobi Lütke). The fork renames it, carries its own package recipe
+(`packaging/PKGBUILD`) instead of relying on Omarchy's package repository, and
+adds a switchable sketch look. The engineering record is `plans/`, indexed by
+`plans/README.md`; read the plan for an area before changing it. Everything
+below that is not about the fork is upstream's guide, renamed.
+
+## Fork rules
+
+- **The rename has one definition**, `tools/rename-upstream.sh`. Never rename
+  by hand in a way the script would not reproduce; change the script instead.
+- **Stay mergeable with upstream.** Keep fork changes in their own files where
+  practical, and keep edits to upstream files small. Upstream fixes are worth
+  more than tidy diffs.
+- **Licences.** Upstream's MIT notice stays in `LICENSE`. Code ported from
+  another project (rough.js in plan 002) keeps its notice in the file header
+  and gets a row in `NOTICE.md`. Bundled fonts are listed in `assets/FONTS.md`
+  with their source and SHA-256.
+- **Plans.** `plans/NNN-slug.md` with a Status block, and a row in
+  `plans/README.md` in the same commit. Cite evidence (file:line, command
+  output, commit) and record rejected options.
+- **Pull requests only.** `main` is protected: the `Build and test` check must
+  pass on an up-to-date branch, and force pushes are refused. Feature PRs are
+  squash-merged; upstream syncs are merged with a merge commit (below).
+
+## Syncing upstream
+
+1. `git fetch upstream && git switch -c sync/upstream-<short-sha> upstream/main`
+2. `git checkout origin/main -- tools/rename-upstream.sh` (upstream has no
+   `tools/`; the merge in step 3 is clean because the file is the same on
+   both sides), then
+   `tools/rename-upstream.sh && git add -A && git commit -m "sync: rename upstream <short-sha>"`
+3. `git merge origin/main`, resolve real conflicts, run `bin/test`.
+4. Open a PR and merge it with **Create a merge commit**, never squash: the
+   merge commit is what tells git which upstream commits are already in, so
+   the next sync conflicts only on new changes.
+
 Laqta is a super fast, native Wayland screenshot and annotation overlay,
-built for [Omarchy](https://omarchy.org) on Hyprland. It captures region,
+built for Hyprland (upstream targets [Omarchy](https://omarchy.org)). It captures region,
 window, or full monitor (plus a scrolling-region mode that stitches a taller
 page into one image), then copies it and opens a floating compositor preview.
 The preview fades after 7 seconds of idle time unless kept with its pin button,
@@ -70,8 +107,9 @@ change that touches the principle, not just this summary.
   code.
 - **Omarchy aesthetics.** `omarchy-notification-send` when available,
   `LAQTA_OCR_LANGS`/`OMARCHY_OCR_LANGS` fallback for OCR languages,
-  minimal vector-drawn icons (no icon-theme dependency), the bundled Neucha
-  font. Chrome text uses `chromeFont()`/`chromeMonoFont()`
+  minimal vector-drawn icons (no icon-theme dependency), the bundled
+  annotation fonts (Inter Display, JetBrains Mono, and Excalifont for the
+  sketch style, plan 002). Chrome text uses `chromeFont()`/`chromeMonoFont()`
   (`src/overlay-chrome.cpp`), pinned in code, and `main()` installs
   `chromeDefaultFont()` as the application font; external desktop platform
   themes are deliberately bypassed at startup in favour of Qt's built-in
@@ -87,6 +125,7 @@ change that touches the principle, not just this summary.
 | `src/instance-lock.cpp/.hpp` | Single-instance handover: cancel a running overlay, or stop it and take over for `--file` |
 | `src/capture.cpp/.hpp` | Capture, render pipeline, output (clipboard/save/notify), source+JSON operation-log persistence, config loading glue |
 | `src/editor.cpp/.hpp` | Annotation editor: tools, vector layers, operation-log undo/redo, the select↔edit phase machine, export |
+| `src/sketch.cpp/.hpp` | The sketch style (plan 002): a seeded port of rough.js, and how outlined layers are drawn with it |
 | `src/overlay-chrome.cpp/.hpp` | Shared chrome every overlay wears: the capture-kind tab strip, hotkey legend, status pill |
 | `src/scroll-capture.cpp/.hpp` | The scroll-capture panel: region-live page, manual/auto mode, grips, stitched result |
 | `src/scroll-inject.cpp/.hpp` | Auto-scroll wheel injection (uinput / `zwlr_virtual_pointer_v1`) |
@@ -121,22 +160,23 @@ screenshots and other debugging artifacts out of the repository root.
 
 Always run `bin/test` after behavioral changes. CI (`.github/workflows/test.yml`) runs the same `bin/build` and `bin/test` on every push and PR.
 
-Dependencies (Arch) are the `depends`, `makedepends` and `checkdepends` in `pkgbuilds/laqta/PKGBUILD` in omacom/omarchy-pkgs, which packages Laqta and which CI installs from. See [docs/dependencies.md](docs/dependencies.md) before adding to that list.
+Dependencies (Arch) are the `depends`, `makedepends` and `checkdepends` in `packaging/PKGBUILD`, which builds the checkout it sits in and which CI installs from. See [docs/dependencies.md](docs/dependencies.md) before adding to that list.
 
 ## Release process
 
 The release tag is the version; nothing in the tree records it, so a release
 needs no commit. CMake reads it from `git describe` in a checkout, or from
-the `laqta-<version>` directory of a GitHub release tarball.
+the `laqta-laqta-v<version>` directory of a GitHub release tarball.
 
 1. Build and run the smoke test (above) on `main`.
-2. `gh release create v<version> --target main --generate-notes`, then edit
+2. `gh release create laqta-v<version> --target main --generate-notes`, then edit
    the notes into a short list of user-facing changes. The GitHub workflow
    attaches the build artifact to the release.
-3. omarchy-pkgs picks up the new GitHub release on its own: the hourly
-   Sync Upstream run watches `omacom/omasnap` releases, bumps
-   `pkgbuilds/laqta/` (`pkgver` and checksum), and auto-merges once the
-   build passes. No manual omarchy-pkgs PR is needed.
+3. Laqta's tags are `laqta-v<version>`, starting at `laqta-v0.1.0`. The fork also
+   carries upstream's `v1.*` tags, and CMake, `packaging/PKGBUILD` and the
+   release workflow match only `laqta-v*`, so those never name a laqta build.
+   Never push upstream's tags to `origin`. Before the first laqta tag a
+   build reports `dev`.
 
 See `README.md` for user-facing features, keybindings, and install
 instructions — keep it in sync when behavior changes.
